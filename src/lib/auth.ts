@@ -151,7 +151,13 @@ async function authenticatedGet<T>(path: string): Promise<T> {
     });
   } catch { throw new Error('Cannot reach the Mela API. Check that the backend is running.'); }
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(payload?.message || 'Request failed (' + response.status + ').');
+  if (!response.ok) {
+    if (response.status === 401) {
+      logout();
+      throw new Error('Your sign-in session has expired or is no longer valid. Please sign in again to view your Mela account.');
+    }
+    throw new Error(payload?.message || 'Request failed (' + response.status + ').');
+  }
   return payload as T;
 }
 
@@ -161,4 +167,66 @@ export function listBookings(): Promise<BookingRecord[]> {
 
 export function getBooking(id: string): Promise<BookingRecord> {
   return authenticatedGet<BookingRecord>('bookings/' + encodeURIComponent(id));
+}
+
+export interface ProjectRecord {
+  id: string;
+  name: string;
+  client: string;
+  location: string;
+  status: 'planning' | 'active' | 'onHold' | 'completed' | 'cancelled' | string;
+  progress: number;
+  budget?: number;
+  spent?: number;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  client: string;
+  customerEmail?: string;
+  location: string;
+  status?: string;
+  progress?: number;
+  budget: number;
+  spent?: number;
+  startDate?: string;
+  endDate?: string | null;
+}
+
+export function listCustomerProjects(): Promise<ProjectRecord[]> {
+  return authenticatedGet<ProjectRecord[]>('projects');
+}
+
+export function getCustomerProject(id: string): Promise<ProjectRecord> {
+  return authenticatedGet<ProjectRecord>('projects/' + encodeURIComponent(id));
+}
+
+export function listOrganizationProjects(): Promise<ProjectRecord[]> {
+  return authenticatedGet<ProjectRecord[]>('projects');
+}
+
+export function getOrganizationProject(id: string): Promise<ProjectRecord> {
+  return authenticatedGet<ProjectRecord>('projects/' + encodeURIComponent(id));
+}
+
+export function createOrganizationProject(input: CreateProjectInput): Promise<ProjectRecord> {
+  return authenticatedPost<ProjectRecord>('projects', input);
+}
+
+export async function updateOrganizationProject(id: string, update: { status: string; progress: number; endDate: string | null }): Promise<ProjectRecord> {
+  const auth = getAuth();
+  if (!auth?.token) throw new Error('Please sign in again to update this project.');
+  let response: Response;
+  try {
+    response = await fetch(API_BASE + '/api/projects/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + auth.token },
+      body: JSON.stringify(update),
+    });
+  } catch { throw new Error('Cannot reach the Mela API. Check that the backend is running.'); }
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.message || 'Project update failed (' + response.status + ').');
+  return payload as ProjectRecord;
 }

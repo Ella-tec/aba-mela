@@ -17,8 +17,12 @@ const colors = {
   gold: [244, 198, 106, 255],
   white: [255, 255, 255, 255],
 };
+
 // The M polygon and dot match the public/favicon.svg brand mark.
-const mark = [[42,178],[42,75],[72,75],[128,137],[184,75],[214,75],[214,178],[178,178],[178,122],[128,171],[78,122],[78,178]];
+const mark = [
+  [42, 178], [42, 75], [72, 75], [128, 137], [184, 75], [214, 75],
+  [214, 178], [178, 178], [178, 122], [128, 171], [78, 122], [78, 178]
+];
 
 function insidePolygon(x, y, points) {
   let inside = false;
@@ -71,7 +75,7 @@ function makePng(size) {
     }
   }
 
-  // 3x supersampling with box filtering gives smooth edges without native dependencies.
+  // 3x supersampling with box filtering
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     const row = y * (size * 4 + 1);
@@ -85,7 +89,9 @@ function makePng(size) {
         }
       }
       const target = row + 1 + x * 4;
-      for (let channel = 0; channel < 4; channel++) raw[target + channel] = Math.round(sum[channel] / (scale * scale));
+      for (let channel = 0; channel < 4; channel++) {
+        raw[target + channel] = Math.round(sum[channel] / (scale * scale));
+      }
     }
   }
 
@@ -97,8 +103,9 @@ function makePng(size) {
   header[10] = 0;
   header[11] = 0;
   header[12] = 0;
+
   return Buffer.concat([
-    Buffer.from([137,80,78,71,13,10,26,10]),
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk('IHDR', header),
     pngChunk('IDAT', deflateSync(raw)),
     pngChunk('IEND', Buffer.alloc(0)),
