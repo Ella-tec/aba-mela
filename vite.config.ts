@@ -11,9 +11,13 @@ export default defineConfig({
     },
   },
   server: {
-    // Allow phones and tablets on the same trusted Wi-Fi to preview Mela.
     host: '0.0.0.0',
     port: 5179,
     strictPort: true,
+    allowedHosts: [
+      'aba-mela-production.up.railway.app',
+      'localhost',
+      '.railway.app'
+    ],
   },
 })
