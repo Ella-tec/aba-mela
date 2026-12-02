@@ -1,7 +1,14 @@
 FROM node:22-alpine
+
 WORKDIR /app
-COPY package.json ./
-RUN npm install
+
+COPY package*.json ./
+COPY scripts ./scripts
+
+RUN npm install --ignore-scripts
+
 COPY . .
+
 EXPOSE 5179
+
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5179", "--strictPort"]
